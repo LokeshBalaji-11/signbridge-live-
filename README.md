@@ -37,7 +37,7 @@ SignBridgeLive/
 ├── app/
 │   ├── api/extract/route.ts         # Translation & clinical SOAP extraction API
 │   ├── globals.css                  # Global Tailwind styles
-│   ├── layout.tsx                   # Root layout, metadata, and Geist fonts
+│   ├── layout.tsx                   # Root layout, metadata, and Figtree / Geist Mono fonts
 │   └── page.tsx                     # Application entry page
 ├── components/
 │   └── signbridge/
