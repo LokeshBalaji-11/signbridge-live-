@@ -1,93 +1,120 @@
-# SignBridge Live: Enterprise Hackathon Submission
+# SignBridge Live
 
-> **Project Name:** SignBridge Live  
-> **Tagline:** AI-Powered Clinical Sign Language Interpreter & Automated SOAP Documentation System  
+Real-time, browser-based sign language interpreter and clinical SOAP documentation tool for healthcare settings.
 
----
+SignBridge Live captures hand landmarks locally with MediaPipe, matches custom gesture sequences on-device with k-nearest neighbors (k-NN), translates recognized transcripts into regional languages via Groq, reads translations aloud using the Web Speech API, and extracts structured clinical intake notes (symptoms, location, duration, severity, aggravators, red flags, and follow-up questions).
 
-## 💡 1. Abstract & Problem Statement
-In fast-paced emergency and clinical healthcare environments, communication barriers between medical professionals and non-verbal or sign-language-using patients lead to diagnostic delays, compromised history-taking, and critical errors. Traditional human interpreters are rarely available 24/7, and existing translation tools lack medical context or structural clinical documentation workflows.
+## Features
 
-**SignBridge Live** solves this by providing a zero-latency, browser-based clinical sign interpreter. It bridges the gap by translating physical hand sign gestures into multi-lingual regional text and natural speech, while concurrently converting raw conversational transcripts into structured medical **SOAP (Subjective, Objective, Assessment, Plan)** notes for clinicians.
+- **On-device hand tracking:** Uses `@mediapipe/tasks-vision` (`HandLandmarker`) in the browser to extract 21 3D hand landmarks per frame. Raw video stays on the user's device.
+- **Custom gesture recorder & k-NN matcher:** Record 20-frame samples for any sign label directly in `localStorage`. Landmarks are normalized relative to the wrist for position invariance.
+- **Built-in evaluation:** Run Leave-One-Out Cross-Validation (LOOCV) against stored samples with a live confusion matrix, held-out accuracy, and frame latency readout.
+- **Multilingual translation & voice output:** Supports English, Telugu, Hindi, Tamil, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, and Urdu with BCP 47 Web Speech synthesis.
+- **Clinical SOAP extraction & PDF export:** Calls the `/api/extract` route (Groq `llama-3.1-8b-instant`) to return structured JSON, calculates a completeness score, flags red flags and missing clinical info, and formats print-ready output via CSS print styles.
+- **Offline fallback:** When `GROQ_API_KEY` is not set, `/api/extract` returns sample translations and mock clinical extraction data so the UI can still be demoed.
 
----
+## Architecture
 
-## 🏗️ 2. Architecture & Technical Workflow
+1. **Vision pipeline (client):** Webcam stream feeds MediaPipe `HandLandmarker` in `VIDEO` mode (GPU delegate). Live FPS and per-frame inference latency are displayed on the feed.
+2. **Gesture classification (client):** Rolling 20-frame normalized buffers are compared against recorded `localStorage` samples by mean Euclidean sequence distance. Matches above the confidence threshold append to the transcript.
+3. **Translation & clinical extraction (server):** Next.js App Router endpoint `app/api/extract/route.ts` forwards requests to Groq's OpenAI-compatible chat completions endpoint using `llama-3.1-8b-instant`. An optional FastAPI equivalent is provided in `backend.py`.
+4. **Speech synthesis (client):** Maps the active target language to its BCP 47 locale (for example, `te-IN`, `hi-IN`) and selects a matching browser voice when available.
 
-The system is designed with a strict emphasis on edge-computing privacy and lightning-fast cloud intelligence:
+## Tech Stack
 
-1. **Client-Side Computer Vision (Privacy-First):** 
-   * Video streams are captured locally in the browser.
-   * MediaPipe Tasks Vision (`HandLandmarker`) extracts **21 3D hand landmarks** per frame with hardware GPU acceleration.
-   * Raw video data never leaves the user's device, ensuring complete patient biometric data privacy.
-2. **Dynamic Gesture Recognition (k-NN Engine):**
-   * Frames are normalized relative to the wrist coordinate space to achieve scale and position invariance.
-   * A custom k-Nearest Neighbors (k-NN) sequence matching algorithm compares live rolling landmark buffers against pre-recorded training samples stored in `localStorage`.
-3. **Multilingual NLP & Native Translation (Groq API):**
-   * Recognized sign tokens are sent to the backend and processed using high-speed open-source LLMs (`llama3-8b-8192` via Groq).
-   * Translates English sign concepts into fluent native regional scripts (e.g., Telugu script **హాయ్**, Hindi **नमस्ते**).
-4. **Clinical SOAP Intelligence & TTS:**
-   * Text is parsed under strict JSON constraints to generate clinical SOAP notes complete with completeness scoring and critical red-flag identification.
-   * Browser Web Speech API (`SpeechSynthesis`) maps output to exact BCP 47 locales (`te-IN`, `hi-IN`) for native regional audio pronunciation.
+- **Framework:** Next.js 16, React 19, TypeScript
+- **Styling:** Tailwind CSS 4
+- **Computer Vision:** MediaPipe Tasks Vision (`@mediapipe/tasks-vision`)
+- **LLM API:** Groq Cloud (`llama-3.1-8b-instant`)
+- **Speech:** Web Speech API (`SpeechSynthesis`)
+- **Storage:** Browser `localStorage` (custom sign samples)
+- **Optional Python backend:** FastAPI, Uvicorn, Pydantic, Requests (`backend.py`)
 
----
-
-## 🛠️ 3. Tech Stack
-
-* **Frontend & Framework:** Next.js (React), TypeScript, Tailwind CSS
-* **Computer Vision:** MediaPipe Tasks Vision (`@mediapipe/tasks-vision`)
-* **AI / LLM Engine:** Groq Cloud API (`Llama 3 - 8B`)
-* **Speech Synthesis:** HTML5 Web Speech API (BCP 47 Localized)
-* **Data Persistence:** Browser `localStorage` for dynamic client-side sample training
-
----
-
-## 🚀 4. Core Features & Hackathon Innovations
-
-* **1-Click Custom Gesture Training:** Allows users or medical staff to instantly record and train custom sign sequences on the fly using the built-in Training Recorder.
-* **True Native Script & Voice Output:** Translates and speaks regional languages natively rather than transliterating phonetically.
-* **Automated Clinical SOAP Note Generation:** Instantly structures chaotic patient gestures into professional medical documentation with a real-time data completeness score.
-* **Print-Ready Medical Export:** Formats diagnostic summaries into clean, professional PDF reports using responsive CSS print layouts.
-* **Built-in Model Evaluation:** Features a Leave-One-Out Cross-Validation (LOOCV) harness and confusion matrix metrics directly inside the app to prove classification accuracy.
-
----
-
-## 📈 5. System Performance & Metrics
-
-* **Inference Latency:** Client-side vision pipeline operates at **20ms – 50ms latency** (yielding a smooth **20–30+ FPS**).
-* **Vocabulary Support:** Preloaded with **55+ essential medical sign definitions** alongside infinite user-trainable custom gestures.
-* **Security:** 100% client-side video processing ensures compliance with modern digital privacy frameworks.
-
----
-
-## 📂 6. Project Structure
+## Project Structure
 
 ```text
-signbridge-live/
+SignBridgeLive/
 ├── app/
-│   ├── api/
-│   │   └── extract/
-│   │       └── route.ts       # Groq LLM translation & clinical SOAP extraction backend
-│   ├── layout.tsx             # Root layout & font configurations
-│   └── page.tsx               # Main application entry
+│   ├── api/extract/route.ts         # Translation & clinical SOAP extraction API
+│   ├── globals.css                  # Global Tailwind styles
+│   ├── layout.tsx                   # Root layout, metadata, and Geist fonts
+│   └── page.tsx                     # Application entry page
 ├── components/
 │   └── signbridge/
-│       └── app-shell.tsx      # Core UI, MediaPipe vision loop, & k-NN matcher
-├── public/                    # Static assets & icons
-├── package.json               # Dependencies & scripts
-└── README.md                  # Project documentation
-⚙️ 7. Setup & Installation Guide
-1. Clone the repository:
-   ```bash
-   git clone [https://github.com/LokeshBalaji-11/signbridge-live.git](https://github.com/LokeshBalaji-11/signbridge-live.git)
-   cd signbridge-live
-2.Configure Environment Variables:
-Create a .env.local file in the root directory and insert your Groq API key:
+│       └── app-shell.tsx            # Camera feed, MediaPipe loop, k-NN matcher, SOAP & LOOCV UI
+├── public/                          # Static assets
+├── backend.py                       # Optional FastAPI SOAP extraction service
+├── requirements.txt                 # Python dependencies for backend.py
+├── next.config.ts                   # Next.js configuration
+├── tsconfig.json                    # TypeScript configuration
+├── eslint.config.mjs                # ESLint configuration
+└── package.json                     # Node dependencies and scripts
+```
 
-Code snippet
+## Getting Started
+
+### Prerequisites
+
+- Node.js 20 or later
+- A modern browser with webcam access (Chrome or Edge recommended for GPU MediaPipe delegate and regional speech voices)
+- Optional: a [Groq API key](https://console.groq.com/) for live LLM translation and clinical extraction
+
+### Installation
+
+```bash
+git clone https://github.com/LokeshBalaji-11/signbridge-live-.git
+cd signbridge-live-
+npm install
+```
+
+### Environment Variables
+
+Create `.env.local` in the project root:
+
+```env
 GROQ_API_KEY=your_groq_api_key_here
-3.Run the development server:
-Bash
+```
+
+If omitted, `/api/extract` falls back to demo responses so you can test the interface without a key.
+
+### Development
+
+```bash
 npm run dev
-4.Access the application:
-Open your browser and navigate to http://localhost:3000
+```
+
+Open [http://localhost:3000](http://localhost:3000), allow webcam access, record at least one sample in the **Training Recorder** panel, and switch between **Live Translation**, **Medical Analysis**, and **Evaluation** tabs.
+
+### Production Build
+
+```bash
+npm run lint
+npm run build
+npm start
+```
+
+### Optional FastAPI Service
+
+```bash
+pip install -r requirements.txt
+python backend.py
+```
+
+Starts the standalone FastAPI endpoint at `POST http://localhost:8000/api/process-clinical` (requires `GROQ_API_KEY` in the environment or `.env`).
+
+## Deployment
+
+This project is a standard Next.js App Router application ready for Vercel:
+
+1. Import the repository into Vercel with the root directory set to `.`.
+2. Add `GROQ_API_KEY` under **Project Settings > Environment Variables** (optional; fallback mode runs without it).
+3. Deploy.
+
+> **Note:** Webcam access (`navigator.mediaDevices.getUserMedia`) requires HTTPS in production. Vercel serves deployments over HTTPS by default.
+
+## Privacy & Limitations
+
+- Video frames are processed entirely in the browser and are never uploaded.
+- Only recognized/entered text transcripts are sent to `/api/extract` (and on to Groq when `GROQ_API_KEY` is configured).
+- Custom sign samples are stored per browser in `localStorage` and are not synced across devices.
+- This project is a prototype and is **not** a certified medical device. Do not use it as a substitute for a qualified medical interpreter or clinical judgment.

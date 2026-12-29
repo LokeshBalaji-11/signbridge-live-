@@ -1,11 +1,4 @@
 {
-<<<<<<< HEAD
-  "dependencies": {
-    "@mediapipe/tasks-vision": "^1.2.2"
-  },
-  "devDependencies": {
-    "typescript": "^7.0.2"
-=======
   "name": "signbridge",
   "version": "0.1.0",
   "private": true,
@@ -30,6 +23,5 @@
     "eslint-config-next": "16.4.5",
     "tailwindcss": "^4",
     "typescript": "^5"
->>>>>>> 2c932de1d30748ebea5b08856b85fd675566d137
   }
 }
